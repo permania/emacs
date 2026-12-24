@@ -83,7 +83,7 @@ Look at all this yucky stuff, get rid of it!
 I want my font!!!!!!
 
 #+begin_src elisp
-(defcustom fixed-width-desired-font "Berkeley Mono"
+(defcustom fixed-width-desired-font "Jetbrains Mono Nerd Font"
   "Fixed width font."
   :type 'string)
 
@@ -92,9 +92,9 @@ I want my font!!!!!!
   :type 'string)
 
 (defun pm/apply-fonts ()
-  (set-face-attribute 'default nil :font fixed-width-desired-font :height 165 :weight 'regular)
-  (set-face-attribute 'fixed-pitch nil :font fixed-width-desired-font :height 165 :weight 'regular)
-  (set-face-attribute 'variable-pitch nil :font variable-width-desired-font :height 165 :weight 'thin)
+  (set-face-attribute 'default nil :font fixed-width-desired-font :height 135 :weight 'regular)
+  (set-face-attribute 'fixed-pitch nil :font fixed-width-desired-font :height 135 :weight 'regular)
+  (set-face-attribute 'variable-pitch nil :font variable-width-desired-font :height 135 :weight 'thin)
   (set-face-attribute 'font-lock-comment-face nil :slant 'italic)
   (set-face-attribute 'font-lock-keyword-face nil :slant 'italic))
 
@@ -108,13 +108,13 @@ I want my font!!!!!!
               (pm/apply-fonts))))
 #+end_src
 
-
 * Lexical Binding
 #+begin_src elisp
 ;;; init.el -*- lexical-binding: t; -*-
 
 ;;; Code:
 #+end_src
+
 * Initialize Elpaca :func:
 =Elpaca= is an asynchronous package manager that is much faster than =package.el=.
 
@@ -169,8 +169,74 @@ I want my font!!!!!!
 * Prettify 
 Emacs gotta look good!
 
-#+begin_src emacs-lisp
+#+begin_src elisp
 (setq echo-keystrokes 0.01)
+#+end_src
+
+#+begin_src elisp
+(use-package mood-line
+  :config
+  (mood-line-mode +1)
+  (defun my/mood-line-macro ()
+    (when (and (bound-and-true-p evil-mode)
+               defining-kbd-macro)
+      (format #("@%c" 0 2 (face mood-line-unimportant))
+              evil-this-macro)))
+  
+  (setq mood-line-format
+        '(((propertize "  " 'display '(raise +0.3))
+           (mood-line-segment-modal)
+           (propertize " " 'display '(raise -0.3))
+           (or (mood-line-segment-buffer-status)
+               (mood-line-segment-client)
+               " ")
+           " " (mood-line-segment-project)
+           "/" (mood-line-segment-buffer-name)
+           "  " (mood-line-segment-anzu)
+           "  " (mood-line-segment-multiple-cursors)
+           "  " (mood-line-segment-cursor-position)
+           "  " (mood-line-segment-scroll)
+           "  " (or (my/mood-line-macro)
+                    ""))
+          ("  " (mood-line-segment-checker)
+           "  " (mood-line-segment-misc-info)
+           "  " (mood-line-segment-vc)
+           "  " (mood-line-segment-process)
+           "  " (mood-line-segment-major-mode)
+           "  "))))
+#+end_src
+
+** Modeline Minor Modes
+#+begin_src elisp
+(use-package diminish :ensure t)
+
+(setq flymake-mode-line-title "Fly")
+
+(with-eval-after-load 'diminish
+  (with-eval-after-load 'which-key
+    (diminish 'which-key-mode))
+
+  (with-eval-after-load 'autorevert
+    (diminish 'auto-revert-mode)
+    (diminish 'global-auto-revert-mode))
+  
+  (with-eval-after-load 'git-gutter
+    (diminish 'git-gutter-mode))
+
+  (with-eval-after-load 'eldoc
+    (diminish 'eldoc-mode))
+
+  (with-eval-after-load 'simple
+    (diminish 'visual-line-mode))
+
+  (with-eval-after-load 'projectile
+    (diminish 'projectile-mode))
+
+  (with-eval-after-load 'org-indent
+    (diminish 'org-indent-mode))
+  
+  (with-eval-after-load 'evil-org
+    (diminish 'evil-org-mode)))
 #+end_src
 
 * Evil :func:
@@ -183,6 +249,20 @@ Vim!
 	evil-want-keybinding nil
 	evil-undo-system 'undo-fu)
   :config (evil-mode 1))
+#+end_src
+
+** Evil Collection
+Adds evil to a collection of things
+#+begin_src emacs-lisp
+(use-package evil-collection :ensure t :after annalist
+  :config (mapc #'evil-collection-init '(dired
+                                         calc
+                                         elpaca
+                                         ediff
+                                         elfeed
+                                         org
+                                         tetris
+                                         snake)))
 #+end_src
 
 ** Evil Nerd Commenter
@@ -273,7 +353,6 @@ These are not all-encompassing! I use a mix of leader keys and conventional bind
    "o a d" '(org-deadline :wk "Schedule Deadline")
    "o a a" '(org-agenda-list :wk "Open org-agenda")
    "o a t" '(org-todo :wk "TODO State")
-   "o a c" '(cfw:open-org-calendar :wk "Open Calendar")
 
    "o r" '(:ignore t :wk "roam")
    "o r b" '(org-roam-buffer-toggle :wk "Toggle Buffer")
@@ -329,6 +408,18 @@ These are not all-encompassing! I use a mix of leader keys and conventional bind
    "t o" '(treemacs :wk "Toggle Treemacs")
    "t n" '(notmuch :wk "Open notmuch")
    "t T" '(consult-theme :wk "Load Theme"))
+  
+  (pm/leader
+   "l" '(:ignore t :wk "eglot")
+    "l a" '(eglot-code-actions :wk "Code Actions")
+    "l r" '(eglot-rename :wk "Rename Symbol")
+    "l f" '(eglot-format :wk "Format")
+    "l F" '(eglot-format-buffer :wk "Format Buffer")
+    "l o" '(eglot-code-action-organize-imports :wk "Organize Imports")
+    "l d" '(xref-find-definitions :wk "Go to Definition")
+    "l D" '(xref-find-references :wk "Find References")
+    "l h" '(eldoc :wk "Show Documentation")
+    "l R" '(eglot-reconnect :wk "Reconnect Server"))
 
   (pm/leader
    "a" '(:ignore t :wk "avy")
@@ -395,57 +486,7 @@ I have various functions I use that have similar but not exactly the same behavi
 #+end_src
 
 * Navigation :func:
-** Helm Ecosystem :helm:
-:PROPERTIES:
-:header-args: :tangle no
-:END:
-
-*** Helm
-=helm= take the wheel!
-
-#+begin_src elisp
-(use-package helm
-  :bind
-  (("M-x" . helm-M-x)
-   ("C-x C-f" . helm-find-files)
-   ("C-x C-b" . helm-buffers-list)
-   ("M-s o" . helm-occur)
-   ("M-s i" . helm-imenu)
-   ("M-s I" . helm-imenu-in-all-buffers)
-   ("M-s m" . helm-mini)
-   ("M-s b" . helm-bookmarks))
-  :config
-  (use-package helm-config)
-  (setq helm-split-window-inside-p t)
-  (setq helm-use-frame-when-more-than-two-windows nil)
-  (setq imenu-max-item-length 120)
-  (setq helm-buffer-max-length nil)
-  (helm-mode 1)
-  (helm-autoresize-mode 1))
-#+end_src
-
-*** Company
-Old friend =company= because =corfu= is temperamental..
-
-#+begin_src elisp :tangle no
-;; (defun pm/company-tooltip-theme ()
-;; (let* ((fg (face-attribute 'company-tooltip-common :foreground))
-;; (fg-light (color-lighten-name fg 10)))
-    ;; (set-face-attribute 'company-tooltip-annotation nil :foreground fg-light)))
-
-(use-package company
-  :after lsp-mode
-  :bind (:map company-active-map ("<tab>" . company-complete-selection))
-  (:map lsp-mode-map ("<tab>" . company-indent-or-complete-common))
-  :custom
-  (company-minimum-prefix-length 1)
-  (company-idle-delay 0.0)
-  (company-tooltip-scrollbar-width 0))
-#+end_src
-
 ** Vertico and Friends :vert:
-Unsure whether to use =helm= or =vertico= and friends, lets try =vertico= a bit.
-
 *** Vertico
 #+begin_src elisp
 (use-package vertico
@@ -490,41 +531,6 @@ Unsure whether to use =helm= or =vertico= and friends, lets try =vertico= a bit.
   :custom
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles basic partial-completion)))))
-#+end_src
-
-*** Embark
-=embark= is like a context menu for your minibuffer!
-
-#+begin_src elisp
-(use-package embark
-  :bind
-  (("C-." . embark-act)         ;; pick some comfortable binding
-   ("C-;" . embark-dwim)        ;; good alternative: M-.
-   ("C-h B" . embark-bindings)) ;; alternative for `describe-bindings'
-
-  :init
-  (setq prefix-help-command #'embark-prefix-help-command)
-
-  ;; Show the Embark target at point via Eldoc. You may adjust the
-  ;; Eldoc strategy, if you want to see the documentation from
-  ;; multiple providers. Beware that using this can be a little
-  ;; jarring since the message shown in the minibuffer can be more
-  ;; than one line, causing the modeline to move up and down:
-
-  ;; (add-hook 'eldoc-documentation-functions #'embark-eldoc-first-target)
-  ;; (setq eldoc-documentation-strategy #'eldoc-documentation-compose-eagerly)
-
-  :config
-
-  ;; Hide the mode line of the Embark live/completions buffers
-  (add-to-list 'display-buffer-alist
-               '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
-                 nil
-                 (window-parameters (mode-line-format . none)))))
-
-(use-package embark-consult
-  :hook
-  (embark-collect-mode . consult-preview-at-point-mode))
 #+end_src
 
 *** Consult
@@ -680,47 +686,6 @@ Like =company= but not!
   (global-corfu-mode)
   (corfu-history-mode)
   (corfu-popupinfo-mode))
-
-(with-eval-after-load 'cape
-  (add-hook notmuch-message-mode-hook (setq completion-at-point-functions (list (cape-company-to-capf #'notmuch-company)))))
-
-; Popup completion info
-#+end_src
-
-*** Cape
-jordan is stinky
-
-#+begin_src elisp
-(use-package cape
-  :bind ("C-c f" . cape-file)
-  :init
-  ;; Add `completion-at-point-functions', used by `completion-at-point'.
-  (defun my/add-shell-completion ()
-    (interactive)
-    (add-to-list 'completion-at-point-functions 'cape-history)
-    (add-to-list 'completion-at-point-functions 'pcomplete-completions-at-point))
-  (add-hook 'shell-mode-hook #'my/add-shell-completion nil t)
-  :config
-  ;; Make capfs composable
-  (advice-add #'eglot-completion-at-point :around #'cape-wrap-nonexclusive)
-  (advice-add #'comint-completion-at-point :around #'cape-wrap-nonexclusive)
-
-  ;; Silence then pcomplete capf, no errors or messages!
-  (advice-add 'pcomplete-completions-at-point :around #'cape-wrap-silent)
-
-  ;; Ensure that pcomplete does not write to the buffer
-  ;; and behaves as a pure `completion-at-point-function'.
-  (advice-add 'pcomplete-completions-at-point :around #'cape-wrap-purify))
-#+end_src
-
-**** Company
-=Cape= uses =Company= backends to add completion options to =corfu=, so we need company
-
-#+begin_src elisp
-(use-package company
-  :config
-  (fmakunbound 'global-company-mode)
-  (fmakunbound 'company-mode)) ; the only reason we're using company is for the backend, company-mode is not wanted or needed
 #+end_src
 
 ** Treemacs :func:
@@ -756,11 +721,11 @@ jordan is stinky
           treemacs-missing-project-action          'ask
           treemacs-move-files-by-mouse-dragging    t
           treemacs-move-forward-on-expand          nil
-          treemacs-no-png-images                   nil
+          treemacs-no-png-images                   t
           treemacs-no-delete-other-windows         t
           treemacs-project-follow-cleanup          nil
           treemacs-persist-file                    (expand-file-name ".cache/treemacs-persist" user-emacs-directory)
-          treemacs-position                        'right
+          treemacs-position                        'left
           treemacs-read-string-input               'from-child-frame
           treemacs-recenter-distance               0.1
           treemacs-recenter-after-file-follow      nil
@@ -779,7 +744,7 @@ jordan is stinky
           treemacs-tag-follow-cleanup              t
           treemacs-tag-follow-delay                1.5
           treemacs-text-scale                      nil
-          treemacs-user-mode-line-format           nil
+          treemacs-user-mode-line-format           'none
           treemacs-user-header-line-format         nil
           treemacs-wide-toggle-width               70
           treemacs-width                           30
@@ -820,24 +785,14 @@ jordan is stinky
 ;; (use-package treemacs-projectile
 ;;   :after (treemacs projectile))
 
-(use-package treemacs-icons-dired
-  :hook (dired-mode . treemacs-icons-dired-enable-once))
+(use-package treemacs-nerd-icons
+  :config
+  (treemacs-nerd-icons-config))
 
 (use-package treemacs-magit
   :after (treemacs magit))
-
-(use-package transient)
 #+end_src
 
-* Yasnippet :func:
-Snippet expansion in Emacs!
-
-#+begin_src elisp
-(use-package yasnippet
-  :config
-  (setq yas-snippet-dirs '("~/.emacs.d/snippets"))
-  (yas-global-mode 1))
-#+end_src
 
 * Helpful :func:
 =Helpful= is a nicer and more.... helpful.. help buffer
@@ -847,27 +802,7 @@ Snippet expansion in Emacs!
   :commands (helpful-callable helpful-variable helpful-command helpful-key))
 #+end_src
 
-* Mail
-** Notmuch :func:
-I send my emails in Emacs
-
-#+begin_src elisp
-(use-package notmuch
-  :config
-  (setopt notmuch-search-oldest-first 'nil)
-  (setq message-fcc "School/Sent")
-  (setq notmuch-fcc-dirs "School/Sent")
-  (setq notmuch-address-use-company nil)
-  
-  (setq send-mail-function 'sendmail-send-it)
-  (setq sendmail-program "msmtp"))
-
-(use-package notmuch-addr
-  :after notmuch
-  :config
-  (notmuch-addr-setup))
-#+end_src
-
+* Authentication
 ** TOTP
 #+begin_src elisp
 (use-package totp)
@@ -960,55 +895,7 @@ What if I wanna be pretty too?
   :config
   (setq doom-themes-enable-bold t
         doom-themes-enable-italic t)
-  (load-theme 'doom-horizon t))
-#+end_src
-
-** Doom Modeline
-Prettify me!
-
-#+begin_src elisp :tangle yes
-(setq display-time-default-load-average nil)
-
-(use-package doom-modeline
-  :init 
-  (doom-modeline-mode 1)
-  (display-time-mode 0)
-  :config 
-  (setq doom-modeline-height 28)
-  (setq doom-modeline-icon nil)
-  (setq doom-modeline-time-icon nil)
-  (setq size-indication-mode t))
-#+end_src
-
-* Mood Line :func:
-An alternative to =Doom-Modeline=.
-
-#+begin_src elisp :tangle no
-(use-package mood-line
-  :config
-  (setq mood-line-segment-modal-evil-state-alist
-        '((normal "NOR" . font-lock-variable-name-face)
-          (insert "INS" . font-lock-string-face)
-          (visual "SEL" . font-lock-keyword-face)
-          (replace "REP" . font-lock-type-face)
-          (motion "MOV" . font-lock-constant-face)
-          (operator "OPT" . font-lock-function-name-face)
-          (emacs "EMC" . font-lock-builtin-face)))
-  (set-face-attribute 'mode-line-inactive nil :background (face-attribute 'mode-line :background))
-
-  (setq mood-line-format
-        (mood-line-defformat
-         :left
-         (((mood-line-segment-buffer-status)   . " ")
-	  ((mood-line-segment-buffer-name)       . " ")
-          ((mood-line-segment-anzu)            . " "))
-         :right
-         (((mood-line-segment-misc-info)       . " ")
-          ((mood-line-segment-vc)              . " ")
-          ((mood-line-segment-checker)         . " ")
-          ((mood-line-segment-modal)           . " ")
-          ((mood-line-segment-major-mode)      . ""))))
-  (mood-line-mode))
+  (load-theme 'doom-city-lights t))
 #+end_src
 
 * Which Key :form:
@@ -1070,37 +957,6 @@ When a < and an = love each other very much...
 (global-ligature-mode t))
 #+end_src
 
-* Dashboard :form:
-#+begin_src elisp :tangle no
-(use-package dashboard
-  :hook (elpaca-after-init . dashboard-setup-startup-hook)
-  :init
-  (setq initial-buffer-choice 'dashboard-open)
-  (setq dashboard-set-heading-icons t)
-  (setq dashboard-set-file-icons t)
-  (setq dashboard-banner-logo-title nil)
-  ;; (setq dashboard-startup-banner "/home/corn/.config/emacs/images/emacs4.txt")
-  ;; (setq dashboard-startup-banner "/home/corn/.config/emacs/images/emacs-ascii.txt")
-  (setq dashboard-center-content t)
-  (setq dashboard-items '((recents . 5)
-                          (agenda . 5 )
-                          (bookmarks . 3)))
-  :custom
-  (dashboard-modify-heading-icons '((recents . "file-text")
-                                    (bookmarks . "book")))
-  :config
-  (dashboard-setup-startup-hook))
-
-;; hotfix: fix dashboard not opening properly after closing the Agenda file
-(defun ensure-org-agenda-files-open ()
-  "Ensure all files in `org-agenda-files` are open when needed."
-  (dolist (file org-agenda-files)
-    (unless (find-buffer-visiting file)
-      (find-file-noselect file))))
-
-(add-hook 'dashboard-mode-hook #'ensure-org-agenda-files-open)
-#+end_src
-
 * Icons :form:
 ** Nerd Icons
 I like icons, add them all!
@@ -1142,171 +998,83 @@ Pretty icons are no good if you don't use them!
   (define-key projectile-command-map (kbd "U") 'projectile-remove-known-project))
 #+end_src
 
+** Indent Bars
+#+begin_src elisp
+(use-package indent-bars :ensure t
+  :hook (prog-mode . indent-bars-mode))
+#+end_src
 ** LSP :lsp:
 I like programming, and programming likes me..
-
+*** Eglot
 #+begin_src elisp
-(defun pm/lsp-setup ()
-  (when (lsp-feature? "textDocument/inlayHint")
-    (lsp-inlay-hints-mode))
-  (setq lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
-  (lsp-headerline-breadcrumb-mode)
-  (hl-line-mode)
-  (electric-indent-mode)
-  (electric-pair-mode)
-  (add-hook 'lsp-after-initialize-hook #'pm/lsp-enable-inlay-hints nil t))
-
-(defun pm/lsp-enable-inlay-hints ()
-  (when (lsp-feature? "textDocument/inlayHint")
-    (lsp-inlay-hints-mode)))
-
-; required for lsp mode
-(use-package spinner)
-
-(use-package lsp-mode
-  :commands (lsp lsp-deferred)
-  :hook
-  (lsp-mode . pm/lsp-setup)
-  (prog-mode-hook . lsp-deferred)
-  :after spinner
-  :init
-  (setq lsp-keymap-prefix "C-c l")
+(use-package eglot :ensure nil
   :config
-  (lsp-enable-which-key-integration t)
-  (setq lsp-idle-delay 0.15)
-  (setq lsp-lens-enable nil)
-  (setq lsp-ui-sideline-show-diagnostics t)
-  (setq lsp-ui-sideline-diagnostic-max-line-length 150)
-  (setq lsp-modeline-code-actions-enable nil)
-  (setq lsp-modeline-diagnostics-enable nil)
-  (setq lsp-signature-render-documentation nil))
-#+end_src
-
-*** LSP UI
-=lsp-ui= provides the fancy peek features powered by the =lsp-mode= backend.
-
-#+begin_src elisp
-(defun my-fix-lsp-ui-doc-markdown-face (&rest _args)
-  (set-face-attribute 'markdown-code-face nil :background nil))
-
-(add-hook 'lsp-ui-doc-frame-hook #'my-fix-lsp-ui-doc-markdown-face)
-
-
-(use-package lsp-ui
-  :after lsp
-  :hook (lsp-mode . lsp-ui-mode))
-
-(with-eval-after-load 'lsp-ui-doc
-    (setq lsp-ui-doc-show-with-cursor nil
-          lsp-ui-doc-show-with-mouse nil
-          lsp-ui-doc-position 'at-point
-          lsp-ui-doc-delay 1))
+  (setq eglot-code-action-indications nil)
+  (setq eldoc-idle-delay 1)
+  :hook (prog-mode . eglot-ensure))
 #+end_src
 
 *** Language Support
 #+begin_src elisp
 ;; Someone probably wrote my whole project for me already
 (use-package python-mode
-  :after lsp-mode
   :mode "\\.py\\'"
-  :hook (python-mode . lsp-deferred)
   :config
   (setq python-indent-level 2))
 
 ;; Yeah right
-(use-package js2-mode
-  :after lsp-mode
-  :mode "\\.js\\'"
-  :hook (js2-mode . lsp-deferred))
+(use-package js2-mode :mode "\\.js\\'")
 
 ;; Slightly less painful
 (use-package typescript-mode
-  :after lsp-mode
   :mode "\\.ts\\'"
-  :hook (typescript-mode . lsp-deferred)
   :config
   (setq typescript-indent-level 2))
 
 ;; If only it was documented
-(use-package nix-mode
-  :after lsp-mode
-  :mode "\\.nix\\'"
-  :hook (nix-mode . lsp-deferred))
+(use-package nix-mode :mode "\\.nix\\'")
 
 ;; I love go
 ;; I love go
 ;; I love go
 ;; I love go
 ;; I love go
-(use-package go-mode
-  :after lsp-mode
-  :mode "\\.go\\'"
-  :hook (go-mode . lsp-deferred))
-
-;; Maybe one day I'll even figure out how to compile my project
-;; BROKEN! idk why..
-;; (use-package lsp-java
-  ;; :after lsp-mode
-  ;; :mode "\\.java\\'"
-  ;; :hook (java-mode . lsp-deferred))
+(use-package go-mode :mode "\\.go\\'")
 
 ;; Oh that language exists...
-(use-package csharp-mode
-  :after lsp-mode
-  :mode "\\.cs\\'"
-  :hook (csharp-mode . lsp-deferred))
+(use-package csharp-mode :mode "\\.cs\\'")
 
 ;; I don't remember
 (use-package rustic
-  :after lsp-mode
   :config
   (setq rustic-format-on-save nil)
-  (setq lsp-rust-analyzer-display-parameter-hints t)
   :custom
-  (rustic-cargo-use-last-stored-arguments t)
-  :hook (rustic-mode . lsp-deferred))
+  (rustic-cargo-use-last-stored-arguments t))
 
 ;; Write HTML for me
-(use-package emmet-mode
-  :after lsp-mode
-  :hook (html-mode . lsp-deferred)
-  :hook (html-mode . emmet-mode))
+(use-package emmet-mode :hook (html-mode . emmet-mode))
 
 ;; 1-based indexing...
-(use-package lua-mode
-  :after lsp-mode
-  :mode "\\.lua\\'"
-  :hook (lua-mode . lsp-deferred))
+(use-package lua-mode :mode "\\.lua\\'")
 
 ;; My favorite language I never deploy!
-(use-package haskell-mode
-  :after lsp-mode
-  :mode "\\.hs\\'"
-  :hook (haskell-mode . lsp-deferred))
+(use-package haskell-mode :mode "\\.hs\\'")
 
 ;; C if it was Python?? Sure!
-(use-package nim-mode
-  :after lsp-mode
-  :mode "\\.nim\\'"
-  :hook (nim-mode . lsp-deferred))
+(use-package nim-mode :mode "\\.nim\\'")
 
-(use-package yaml-mode
-  :after lsp-mode
-  :mode "\\.yaml\\'"
-  :hook (yaml-mode . lsp-deferred))
+(use-package yaml-mode :mode "\\.yaml\\'")
 
-;; As God intended
-(add-hook 'c-mode-hook (lambda () (lsp-deferred)))
+(use-package crystal-mode :mode "\\.cr\\'")
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '(crystal-mode . ("crystalline"))))
 #+end_src
 
-*** Dap Mode
-#+begin_src elisp :tangle no
-(use-package dap-mode
-  :ensure t
-  :config
-  (dap-auto-configure-mode)
-  (setq lsp-enable-dap-auto-configure t)
-  (setq dap-gdb-debug-program '("rust-gdb" "-i" "dap")))
+*** Trust
+Emacs 30 makes it so you have to trust files like VS Code... uhhhh.. anyway..
+#+begin_src elisp
+(setq trusted-content :all)
 #+end_src
 
 ** HL Todo
@@ -1335,10 +1103,30 @@ Add =direnv= support to Emacs, works great with flakes!
   (envrc-global-mode))
 #+end_src
 
-** Misc
-Stuff that doesn't fit into other categories..
-
+** Tempel
 #+begin_src elisp
+(use-package tempel
+  :bind
+  (("M-+" . tempel-complete)
+   ("M-*" . tempel-insert)
+   ("TAB" . tempel-next)
+   ("M-TAB" . tempel-previous))
+  :init
+  (setq tempel-path ".emacs.d/templates/*.eld")
+  (defun corn/tempel-setup-capf ()
+    (add-to-list 'completion-at-point-functions #'tempel-complete))
+  :hook
+  (prog-mode . corn/tempel-setup-capf))
+#+end_src
+
+*** LSP Snippet Tempel
+This makes LSP snippets work with Tempel
+#+begin_src elisp
+(use-package lsp-snippet-tempel
+  :ensure (:host github :repo "svaante/lsp-snippet")
+  :after eglot
+  :config
+  (lsp-snippet-tempel-eglot-init))
 #+end_src
 
 * Emacs Options :func:
@@ -1478,43 +1266,6 @@ Similar to [[*Load Org][Load Org]]
   (require 'org-tempo))
 #+end_src
 
-** Reveal :func:
-=ox-reveal= allows you to export your =org-mode= document as a =reveal.hs= presentation!
-
-#+begin_src emacs-lisp
-(use-package ox-reveal :ensure t :after org)
-#+end_src
-
-** Calfw :form:func:
-=calfw-org= provides a calender view compatible with =org-agenda=!
-
-#+begin_src emacs-lisp
-(use-package calfw)
-
-(use-package calfw-org :after org)
-
-;;; THIS WAS PATCHED!
-;;   :config
-;;   ;; hotfix: incorrect time range display
-;;   ;; source: https://github.com/zemaye/emacs-calfw/commit/3d17649c545423d919fd3bb9de2efe6dfff210fe
-;;   (defun cfw:org-get-timerange (text)
-;;   "Return a range object (begin end text).
-;; If TEXT does not have a range, return nil."
-;;   (let* ((dotime (cfw:org-tp text 'dotime)))
-;;     (and (stringp dotime) (string-match org-ts-regexp dotime)
-;; 	 (let* ((matches  (s-match-strings-all org-ts-regexp dotime))
-;;            (start-date (nth 1 (car matches)))
-;;            (end-date (nth 1 (nth 1 matches)))
-;; 	       (extra (cfw:org-tp text 'extra)))
-;; 	   (if (string-match "(\\([0-9]+\\)/\\([0-9]+\\)): " extra)
-;;        ( list( calendar-gregorian-from-absolute
-;;        (time-to-days
-;;        (org-read-date nil t start-date)))
-;;        (calendar-gregorian-from-absolute
-;;        (time-to-days
-;;        (org-read-date nil t end-date))) text)))))))
-#+end_src
-
 ** Beautifying Org :form:
 =org-mode= is great, but it would be even greater if it was pretty!
 I use =org-modern=, like =org-bullets= but more than bullets!
@@ -1597,15 +1348,6 @@ LaTeX previews are super tiny by default, lets make them bigger.
 (use-package citeproc :after org)
 #+end_src
 
-* Hugo
-[[https://github.com/gohugoio/hugo][hugo]] can be used with [[https://github.com/jackyzha0/quartz][quartz]] to create a personal searchable wiki out of =org-roam= notes
-
-#+begin_src elisp
-(use-package ox-hugo :after org
-  :config
-  (setq org-hugo-section "untagged"))
-#+end_src
-
 * Blimpy :func:
 blimpy
 
@@ -1616,54 +1358,4 @@ blimpy
   :config
   (add-hook 'blimpy-before-typing-the-word-blimpy-in-emacs-hook
             (apply-partially #'evil-insert 1)))
-#+end_src
-
-
-#+begin_src emacs-lisp
-(use-package annalist :ensure t)
-(use-package evil-collection :ensure t :after annalist
-  :config (mapc #'evil-collection-init '(dired
-                                         calc
-                                         notmuch
-                                         elpaca
-                                         ediff
-                                         elfeed
-                                         leetcode
-                                         org
-                                         tetris
-                                         snake)))
-#+end_src
-
-* EXWM
-#+begin_src emacs-lisp :tangle no
-(use-package dmenu)
-
-(use-package exwm
-  :after dmenu
-  :config (setq exwm-input-global-keys `(([?\s-r] . exwm-reset)
-					 ([?\s-h] . windmove-left)
-					 ([?\s-j] . windmove-down)
-					 ([?\s-k] . windmove-up)
-					 ([?\s-l] . windmove-right)
-					 
-					 ([?\s-e] . dmenu)))
-  
-					 ;; ([?\s-a] . (exwm-workspace-switch 0))
-					 ;; ([?\s-s] . (exwm-workspace-switch 1))
-					 ;; ([?\s-d] . (exwm-workspace-switch 2))
-					 ;; ([?\s-f] . (exwm-workspace-switch 3))
-					 ;; ([?\s-u] . (exwm-workspace-switch 4))
-					 ;; ([?\s-i] . (exwm-workspace-switch 5))
-					 ;; ([?\s-o] . (exwm-workspace-switch 6))
-					 ;; ([?\s-p] . (exwm-workspace-switch 7)))
-					 
-  (setq exwm-input-prefix-keys '(?\C-x
-				 ?\C-u
-				 ?\C-h
-				 ?\M-x
-				 ?\M-`
-				 ?\M-&
-				 ?\M-:))
-  (setq exwm-workspace-number 8)
-  (exwm-wm-mode))
 #+end_src
