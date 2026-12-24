@@ -878,7 +878,6 @@ Make sure this is set so *password-store* will always work
 
 #+begin_src elisp
 (use-package solaire-mode
-  :hook (elpaca-after-init-hook . solaire-mode-fix-minibuffer)
   :config (solaire-global-mode 1))
 #+end_src
 
@@ -895,7 +894,7 @@ What if I wanna be pretty too?
   :config
   (setq doom-themes-enable-bold t
         doom-themes-enable-italic t)
-  (load-theme 'doom-city-lights t))
+  (load-theme 'doom-stylix t))
 #+end_src
 
 * Which Key :form:
